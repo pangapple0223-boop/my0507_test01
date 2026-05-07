@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <title>會員資料查詢系統 - 正式版</title>
+    <style>
+        body { font-family: "Microsoft JhengHei", sans-serif; background-color: #f4f7f6; display: flex; justify-content: center; padding-top: 50px; margin: 0; }
+        .container { background: white; padding: 30px; border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,0.1); width: 100%; max-width: 450px; }
+        h2 { text-align: center; color: #2c3e50; margin-bottom: 25px; }
+        input[type="text"] { width: 100%; padding: 12px; border: 2px solid #ddd; border-radius: 6px; font-size: 16px; box-sizing: border-box; margin-bottom: 20px; }
+        button { width: 100%; padding: 12px; background-color: #3498db; color: white; border: none; border-radius: 6px; font-size: 18px; font-weight: bold; cursor: pointer; }
+        button:hover { background-color: #2980b9; }
+        button:disabled { background-color: #bdc3c7; }
+        #status { text-align: center; margin-top: 15px; font-size: 14px; min-height: 20px; }
+        #result { margin-top: 25px; padding: 15px; border-radius: 8px; background: #fafafa; border: 1px solid #eee; display: none; }
+        .data-row { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid #f0f0f0; }
+        .data-label { color: #888; font-weight: bold; font-size: 13px; }
+        .data-value { color: #333; font-weight: 500; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>會員資料查詢</h2>
+    <input type="text" id="nameInput" placeholder="請輸入姓名 (如: 李冠廷)">
+    <button id="queryBtn" onclick="handleQuery()">執行查詢</button>
+    <div id="status"></div>
+    <div id="result"></div>
+</div>
+
+<script>
+    async function handleQuery() {
+        const nameInput = document.getElementById('nameInput');
+        const btn = document.getElementById('queryBtn');
+        const status = document.getElementById('status');
+        const resultDiv = document.getElementById('result');
+        const nameValue = nameInput.value.trim();
+
+        // 🚀 已替換為您的正式版 URL (Production URL)
+        const webhookUrl = 'https://xttocdpa.roamerhost.com/webhook/26e5975f-00c7-4743-924d-c97d63ad0a74';
+
+        if (!nameValue) return alert('請輸入姓名！');
+
+        btn.disabled = true;
+        status.innerHTML = '<span style="color:#3498db;">查詢中...</span>';
+        resultDiv.style.display = 'none';
+
+        try {
+            const response = await fetch(webhookUrl, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ "查詢姓名": nameValue })
+            });
+
+            if (!response.ok) throw new Error('連線失敗');
+
+            const responseData = await response.json();
+            const data = Array.isArray(responseData) ? responseData[0] : responseData;
+
+            if (!data || Object.keys(data).length === 0) {
+                status.innerHTML = '<span style="color:red;">找不到會員資料，請檢查姓名。</span>';
+                return;
+            }
+
+            let htmlContent = '<strong>查詢結果：</strong><div style="margin-top:10px;">';
+            for (const key in data) {
+                if (key === 'row_number') continue;
+                htmlContent += `
+                    <div class="data-row">
+                        <span class="data-label">${key}</span>
+                        <span class="data-value">${data[key]}</span>
+                    </div>`;
+            }
+            htmlContent += '</div>';
+
+            resultDiv.innerHTML = htmlContent;
+            resultDiv.style.display = 'block';
+            status.innerHTML = '<span style="color:green;">查詢成功</span>';
+
+        } catch (error) {
+            status.innerHTML = '<span style="color:red;">連線失敗！原因：CORS 阻擋。請嘗試使用 CodePen 執行此網頁。</span>';
+        } finally {
+            btn.disabled = false;
+        }
+    }
+</script>
+
+</body>
+</html>
